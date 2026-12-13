@@ -1,0 +1,16 @@
+services:
+  relay:
+    build: .
+    ports:
+      - "3080:3080"
+    env_file:
+      - .env
+    environment:
+      PORT: "3080"
+      DATA_DIR: /data/state.json
+    volumes:
+      - relay-data:/data
+    restart: unless-stopped
+
+volumes:
+  relay-data:

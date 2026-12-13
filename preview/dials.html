@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grok-A-Dial previews</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #05060a;
+    font-family: Inter, "Liberation Sans", sans-serif;
+  }
+  .stage {
+    width: 680px; height: 680px; display: grid; place-items: center;
+    background:
+      radial-gradient(circle at 50% 42%, #161b27 0, #090b10 58%, #05060a 100%);
+  }
+  .device { position: relative; width: 560px; height: 560px; }
+  .bezel {
+    position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 36%, #3a4252 0, #1a1e27 42%, #0b0d12 70%);
+    box-shadow:
+      0 30px 60px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -12px 24px rgba(0, 0, 0, 0.55);
+  }
+  .bezel::after {
+    content: ""; position: absolute; left: 50%; bottom: 18px; width: 18px; height: 6px;
+    margin-left: -9px; border-radius: 99px; background: #6b7280;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35);
+  }
+  .leds { position: absolute; inset: 18px; }
+  .leds i {
+    position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px;
+    border-radius: 50%; background: var(--led, #38bdf8);
+    transform: rotate(var(--a)) translateY(-248px);
+    box-shadow: 0 0 8px 3px var(--led, #38bdf8), 0 0 22px 6px color-mix(in srgb, var(--led, #38bdf8) 70%, transparent);
+  }
+  .glass {
+    position: absolute; inset: 78px; border-radius: 50%; overflow: hidden;
+    background: #07080d;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.05), 0 0 0 8px #05070b;
+  }
+  .screen { position: absolute; inset: 0; }
+  .shine {
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: linear-gradient(160deg, rgba(255,255,255,0.14), transparent 36%, transparent 70%, rgba(255,255,255,0.04));
+  }
+  .ticks, .pips { position: absolute; inset: 0; }
+  .pip {
+    position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%;
+    left: 196px; top: 196px; transform: translate(var(--x), var(--y));
+  }
+  .pip.on { width: 22px; height: 22px; margin: -11px; box-shadow: 0 0 0 3px #f8fafc, 0 0 16px var(--c); }
+  .pip.near { width: 16px; height: 16px; margin: -8px; }
+  .center { position: absolute; left: 78px; top: 78px; width: 236px; text-align: center; }
+  .halo {
+    width: 112px; height: 112px; margin: 8px auto 0; border-radius: 50%;
+    display: grid; place-items: center;
+    background: radial-gradient(circle, #0c1018 0 46%, var(--c) 47% 58%, transparent 59%);
+    box-shadow: 0 0 28px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .halo b { font-size: 28px; letter-spacing: -0.04em; color: var(--c); }
+  .name { margin: 10px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+  .role { margin: 2px 0 0; color: var(--c); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .badge {
+    position: absolute; left: 250px; top: 92px; background: #ef4444; color: white;
+    border-radius: 99px; font-size: 12px; font-weight: 700; padding: 2px 7px;
+  }
+  .status { position: absolute; left: 0; right: 0; bottom: 28px; display: flex; justify-content: center; align-items: center; gap: 6px;
+    color: #34d399; font-size: 11px; letter-spacing: 0.14em; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
+  .dim { filter: brightness(0.38) saturate(0.8); }
+  .card {
+    position: absolute; left: 48px; right: 48px; top: 78px; border-radius: 22px;
+    background: #12151c; border: 1px solid var(--c, #2563eb); padding: 14px 14px 12px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  }
+  .card .top { display: flex; gap: 10px; align-items: center; }
+  .card .emblem {
+    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--c); color: #0b0d12; font-weight: 800;
+  }
+  .card .top b { display: block; font-size: 15px; }
+  .card .top span { color: var(--c); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .urgent {
+    margin-left: auto; background: #ef4444; color: white; border-radius: 99px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 7px;
+  }
+  .card h3 { margin: 12px 0 4px; font-size: 16px; }
+  .card p { margin: 0; color: #d5deee; font-size: 13px; line-height: 1.35; }
+  .hint { margin-top: 12px !important; color: #93a0b8 !important; font-size: 11px !important; letter-spacing: 0.02em; }
+  .thread-head { position: absolute; left: 36px; right: 36px; top: 28px; display: flex; gap: 8px; align-items: center; }
+  .thread-head .emblem {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--c); color: #0b0d12; font-size: 12px; font-weight: 800;
+  }
+  .thread-head b { display: block; font-size: 14px; }
+  .thread-head span { color: var(--c); font-size: 11px; }
+  .bubble { position: absolute; left: 42px; right: 42px; border-radius: 12px; background: #141922; padding: 8px 10px; }
+  .bubble b { display: block; font-size: 12px; }
+  .bubble p { margin: 2px 0 0; color: #d5deee; font-size: 11px; line-height: 1.3; }
+  .bubble.me { background: #1a2330; }
+  .bubble.me b { color: #34d399; }
+  .chip {
+    position: absolute; left: 70px; right: 70px; height: 26px; border-radius: 99px;
+    display: grid; place-items: center; font-size: 12px; background: #1c2433; color: #e8edf7;
+  }
+  .chip.on { background: var(--c); color: #0b0d12; font-weight: 700; }
+  .setup { position: absolute; inset: 0; text-align: center; }
+  .setup h2 { margin: 78px 0 0; font-size: 20px; }
+  .setup .sub { color: #93a0b8; font-size: 12px; margin-top: 8px; }
+  .ssid {
+    display: inline-block; margin-top: 14px; padding: 8px 16px; border-radius: 99px;
+    background: #1c2433; color: #f59e0b; font-weight: 700;
+  }
+  .setup .open { margin-top: 18px; color: #93a0b8; font-size: 12px; }
+  .setup .ip { margin-top: 6px; font-size: 28px; font-weight: 760; letter-spacing: -0.03em; }
+  .setup .fine { position: absolute; left: 0; right: 0; bottom: 54px; color: #64748b; font-size: 11px; }
+  .rim { position: absolute; inset: 8px; border-radius: 50%; border: 2px solid var(--c, #38bdf8); pointer-events: none; }
+</style>
+</head>
+<body>
+  <section class="stage" id="wheel"></section>
+  <section class="stage" id="popup"></section>
+  <section class="stage" id="chat"></section>
+  <section class="stage" id="setup"></section>
+<script>
+const BOTS = [
+  ["atlas","Atlas","Lead","#F59E0B","A"],
+  ["nova","Nova","Ops","#38BDF8","N"],
+  ["echo","Echo","Comms","#06B6D4","E"],
+  ["pulse","Pulse","Systems","#2563EB","P"],
+  ["spark","Spark","R&D","#A855F7","Sp"],
+  ["orbit","Orbit","Web","#7C3AED","O"],
+  ["flux","Flux","Home","#EF4444","F"],
+  ["bolt","Bolt","Desk","#F97316","B"],
+  ["quill","Quill","Docs","#14B8A6","Q"],
+  ["helix","Helix","Labs","#10B981","H"],
+  ["ember","Ember","Support","#94A3B8","Em"]
+];
+
+function device(led, screen, urgent) {
+  const leds = [0, 72, 144, 216, 288].map(a => `<i style="--a:${a}deg"></i>`).join("");
+  return `<div class="device" style="--led:${led}">
+    <div class="bezel"><div class="leds">${leds}</div>
+      <div class="glass"><div class="screen">${screen}</div><div class="shine"></div></div>
+    </div>
+  </div>`;
+}
+
+function pips(active) {
+  const n = BOTS.length;
+  const R = 158;
+  let html = "";
+  for (let i = 0; i < n; i++) {
+    const delta = i - active;
+    const ang = -Math.PI / 2 + delta * 2 * Math.PI / n;
+    const x = Math.cos(ang) * R;
+    const y = Math.sin(ang) * R;
+    let dist = Math.abs(delta);
+    if (dist > n / 2) dist = n - dist;
+    const cls = i === active ? "pip on" : dist === 1 ? "pip near" : "pip";
+    html += `<i class="${cls}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--c:${BOTS[i][3]};background:${BOTS[i][3]}"></i>`;
+  }
+  return `<div class="pips">${html}</div>`;
+}
+
+function wheel(active, unread, live, bare) {
+  const b = BOTS[active];
+  const face = bare ? "" : `<div class="center" style="--c:${b[3]}">
+      <div class="halo"><b>${b[4]}</b></div>
+      <div class="name">${b[1]}</div>
+      <div class="role">${b[2]}</div>
+    </div>
+    ${unread ? `<div class="badge">${unread}</div>` : ""}
+    <div class="status" style="color:${live ? "#34d399" : "#f59e0b"}"><i style="background:${live ? "#34d399" : "#f59e0b"}"></i>${live ? "LIVE" : "WIFI"}</div>`;
+  return `<div class="rim" style="--c:${b[3]}"></div>${pips(active)}${face}`;
+}
+
+document.getElementById("wheel").innerHTML = device("#38BDF8", wheel(1, 2, true));
+document.getElementById("popup").innerHTML = device("#2563EB", `
+  <div class="dim">${wheel(3, 1, true, true)}</div>
+  <div class="card" style="--c:#2563EB">
+    <div class="top"><div class="emblem">P</div><div><b>Pulse</b><span>Systems</span></div><div class="urgent">URGENT</div></div>
+    <h3>Trunk failover</h3>
+    <p>Need a decision on the failover cut before the link drops.</p>
+    <p class="hint">Press to reply · Hold to dismiss</p>
+  </div>`);
+document.getElementById("chat").innerHTML = device("#F59E0B", `
+  <div class="rim" style="--c:#F59E0B"></div>
+  <div class="thread-head" style="--c:#F59E0B;top:62px;left:72px;right:72px"><div class="emblem">A</div><div><b>Atlas</b><span>Lead</span></div></div>
+  <article class="bubble" style="top:112px;left:64px;right:64px"><b>Board pack is ready</b><p>Approve the Q1 plan, hold it, or ask for more.</p></article>
+  <article class="bubble me" style="top:168px;left:64px;right:64px"><b>You</b><p>Looking now.</p></article>
+  <div class="chip on" style="top:224px;left:86px;right:86px;--c:#F59E0B">Approve</div>
+  <div class="chip" style="top:256px;left:86px;right:86px">Hold</div>
+  <div class="chip" style="top:288px;left:86px;right:86px">More info</div>`);
+document.getElementById("setup").innerHTML = device("#F59E0B", `
+  <div class="rim" style="--c:#F59E0B"></div>
+  <div class="setup">
+    <h2>Wi-Fi Setup</h2>
+    <div class="sub">Join the network</div>
+    <div class="ssid">Grok-A-Dial-Setup</div>
+    <div class="open">Then open</div>
+    <div class="ip">192.168.4.1</div>
+    <div class="fine">Triple-click the dial to reopen</div>
+  </div>`);
+document.querySelectorAll(".stage").forEach(n => n.dataset.ready = "1");
+</script>
+</body>
+</html>

@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok-A-Dial</title>
+<style>
+  :root {
+    --bg: #090b10;
+    --bg-2: #11141b;
+    --bg-3: #181c26;
+    --line: rgba(232, 237, 247, 0.08);
+    --text: #e8edf7;
+    --muted: #93a0b8;
+    --faint: #64748b;
+    --ok: #34d399;
+    --warn: #f59e0b;
+    --bad: #f87171;
+    --accent: #38bdf8;
+    color-scheme: dark;
+    font-family: Inter, "Liberation Sans", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body { min-height: 100%; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .app { min-height: 100%; display: grid; grid-template-rows: auto 1fr; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 22px; border-bottom: 1px solid var(--line);
+    background: rgba(9, 11, 16, 0.92); position: sticky; top: 0; z-index: 2;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .mark {
+    width: 36px; height: 36px; border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%, #0c1018 0 42%, var(--accent) 43% 48%, transparent 49%),
+      conic-gradient(from 210deg, #f59e0b, #38bdf8, #a855f7, #10b981, #f59e0b);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.08);
+  }
+  .brand strong { display: block; font-size: 15px; letter-spacing: 0.01em; }
+  .brand em { display: block; margin-top: 2px; font-style: normal; color: var(--muted); font-size: 12px; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line); background: var(--bg-2);
+    border-radius: 999px; padding: 6px 10px; font-size: 12px; color: var(--muted);
+  }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: block; }
+  .pill.on { color: var(--text); }
+  .pill.on i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .pill.warn i { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+  nav { border-right: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  nav button {
+    text-align: left; background: transparent; border: 0; border-radius: 12px;
+    padding: 11px 12px; color: var(--muted);
+  }
+  nav button small { display: block; color: var(--faint); font-size: 11px; margin-top: 2px; }
+  nav button.on { background: var(--bg-3); color: var(--text); }
+  main { min-width: 0; padding: 18px; }
+  .panel { display: none; height: 100%; }
+  .panel.on { display: block; }
+  .chat { display: grid; grid-template-columns: 280px 1fr; gap: 14px; min-height: 640px; }
+  .bots, .thread, .card {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 18px;
+  }
+  .bots { overflow: auto; max-height: calc(100vh - 120px); }
+  .bot {
+    width: 100%; text-align: left; background: transparent; border: 0;
+    border-bottom: 1px solid var(--line); padding: 12px 14px; display: grid;
+    grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center;
+  }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #07080d; display: block; }
+  .emblem .avatar { width: 42px; height: 42px; }
+  .check .avatar { width: 22px; height: 22px; }
+  #voiceToggle.on { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
+  .bot:last-child { border-bottom: 0; }
+  .bot.on { background: rgba(56, 189, 248, 0.06); }
+  .swatch { width: 10px; height: 28px; border-radius: 99px; }
+  .bot b { display: block; font-size: 14px; }
+  .bot span { color: var(--muted); font-size: 12px; }
+  .badge {
+    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px;
+    background: #ef4444; color: white; font-size: 12px; display: grid; place-items: center;
+  }
+  .thread { display: flex; flex-direction: column; min-height: 640px; }
+  .thread head, .thread header {
+    display: flex; justify-content: space-between; gap: 12px; align-items: center;
+    padding: 16px 18px; border-bottom: 1px solid var(--line);
+  }
+  .who { display: flex; gap: 12px; align-items: center; }
+  .emblem {
+    width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+    font-weight: 700; color: #0b0d12;
+  }
+  .who b { display: block; }
+  .who span { color: var(--muted); font-size: 12px; }
+  .log { flex: 1; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 78%; padding: 10px 12px; border-radius: 14px; background: var(--bg-3); }
+  .msg.user { margin-left: auto; background: #152033; }
+  .msg b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .msg p { margin: 0; color: #d5deee; font-size: 14px; line-height: 1.4; }
+  .msg time { display: block; margin-top: 6px; color: var(--faint); font-size: 11px; }
+  form.composer, .row { display: flex; gap: 8px; }
+  .composer { padding: 14px; border-top: 1px solid var(--line); }
+  input[type="text"], input[type="password"], input[type="number"], select {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 12px; outline: none;
+  }
+  input:focus, select:focus { border-color: rgba(56, 189, 248, 0.7); }
+  .primary, .ghost {
+    border: 0; border-radius: 12px; padding: 11px 14px; white-space: nowrap;
+  }
+  .primary { background: var(--accent); color: #062033; font-weight: 650; }
+  .ghost { background: var(--bg-3); color: var(--text); border: 1px solid var(--line); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card { padding: 16px 16px 18px; }
+  .card h2 { margin: 0 0 4px; font-size: 16px; }
+  .card p.hint { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  label { display: block; margin: 10px 0 6px; color: var(--muted); font-size: 12px; }
+  .checks { display: grid; gap: 8px; }
+  .check {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
+    background: var(--bg); border: 1px solid var(--line);
+  }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .slider { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .nets { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .nets button { text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .bar { height: 10px; border-radius: 99px; background: #1c2433; overflow: hidden; margin-top: 12px; }
+  .bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #38bdf8, #34d399); }
+  .status { min-height: 1.2em; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .foot { margin-top: 14px; color: var(--faint); font-size: 12px; }
+  .nearby { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+  .source { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  @media (max-width: 880px) {
+    .shell { grid-template-columns: 1fr; }
+    nav { flex-direction: row; overflow: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    nav button { min-width: 140px; }
+    .chat, .grid { grid-template-columns: 1fr; }
+    .bots { max-height: 280px; }
+    .thread { min-height: 520px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div><strong>Grok-A-Dial</strong><em id="sub">ESP Buddies</em></div>
+    </div>
+    <div class="pills">
+      <button class="ghost" type="button" id="voiceToggle">Voice alerts off</button>
+      <button class="ghost" type="button" id="voiceUnlock">Enable Voice</button>
+      <span class="pill" id="wifiPill"><i></i><span>Wi-Fi</span></span>
+      <span class="pill" id="relayPill"><i></i><span>Relay</span></span>
+    </div>
+  </header>
+  <div class="shell">
+    <nav>
+      <button type="button" data-tab="chat" class="on">Chat<small>Threads and replies</small></button>
+      <button type="button" data-tab="net">Wi-Fi &amp; Relay<small>Network and token</small></button>
+      <button type="button" data-tab="bots">Bots &amp; Display<small>Roster and brightness</small></button>
+      <button type="button" data-tab="ota">Firmware OTA<small>Upload a .bin</small></button>
+    </nav>
+    <main>
+      <section class="panel on" id="tab-chat">
+        <div class="chat">
+          <div class="bots" id="botList"></div>
+          <div class="thread">
+            <header>
+              <div class="who">
+                <div class="emblem" id="emblem">N</div>
+                <div><b id="botName">Nova</b><span id="botRole">Ops</span></div>
+              </div>
+              <span class="pill" id="unreadPill"><i></i><span>0 unread</span></span>
+            </header>
+            <div class="log" id="log"></div>
+            <form class="composer" id="composer">
+              <input id="draft" type="text" maxlength="180" placeholder="Message this bot…" autocomplete="off">
+              <button class="ghost" type="button" id="micBtn">Mic</button>
+              <button class="primary" type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="tab-net">
+        <form class="grid" id="netForm">
+          <div class="card">
+            <h2>Wi-Fi</h2>
+            <p class="hint">The dial joins this network on save. Leave the password blank to keep the one already stored.</p>
+            <label for="ssid">Network</label>
+            <input id="ssid" type="text" maxlength="32" autocomplete="off">
+            <div class="row" style="margin-top:8px">
+              <button class="ghost" type="button" id="scanBtn">Scan</button>
+            </div>
+            <div class="nets" id="nets"></div>
+            <label for="password">Password</label>
+            <input id="password" type="password" maxlength="64" placeholder="Leave blank to keep" autocomplete="new-password">
+          </div>
+          <div class="card">
+            <h2>Relay</h2>
+            <p class="hint">WebSocket endpoint, this dial’s id, and its token. Default relay is relay.example.com (replace with your own).</p>
+            <label for="relayUrl">Relay WSS URL</label>
+            <input id="relayUrl" type="text" maxlength="120" spellcheck="false">
+            <label for="dialName">Dial name</label>
+            <input id="dialName" type="text" maxlength="24">
+            <label for="dialId">Dial ID</label>
+            <input id="dialId" type="text" maxlength="24" spellcheck="false">
+            <label for="dialToken">Dial token</label>
+            <input id="dialToken" type="text" maxlength="80" spellcheck="false" autocomplete="off">
+            <div class="row" style="margin-top:16px">
+              <button class="primary" type="submit">Save &amp; Reboot</button>
+            </div>
+            <div class="status" id="netStatus"></div>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" id="tab-bots">
+        <form id="botForm">
+          <div class="grid">
+            <div class="card">
+              <h2>Bots on this dial</h2>
+              <p class="hint">Unchecked bots stay off the wheel. The relay still stores their threads.</p>
+              <div class="checks" id="checks"></div>
+            </div>
+            <div class="card" id="squadCard">
+              <h2>Proximity Squad (ESP-NOW)</h2>
+              <p class="hint">Part of ESP Buddies. Dials on the same account pair over ESP-NOW when they sit close, without dropping Wi-Fi or the relay.</p>
+              <label for="proxRange">Range</label>
+              <select id="proxRange">
+                <option value="off">Off</option>
+                <option value="desk" selected>Desk (~1–2m)</option>
+                <option value="room">Room (~5m)</option>
+              </select>
+              <label for="squadMode">Squad mode</label>
+              <select id="squadMode">
+                <option value="auto" selected>Auto-Spread</option>
+                <option value="carousel">Carousel Sync</option>
+              </select>
+              <label for="accountKey">Shared account key</label>
+              <input id="accountKey" type="text" maxlength="64" spellcheck="false" autocomplete="off" placeholder="Relay account fingerprint">
+              <p class="hint">Dials with the same account key pair when nearby. Leave this blank to use the relay account fingerprint automatically. The bot token is never sent to a dial.</p>
+              <p class="source" id="accountSource">Waiting for the relay fingerprint, or set a shared key.</p>
+              <div class="nearby" id="nearbyList"></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:14px">
+              <h2>Display</h2>
+              <p class="hint">Quiet hours use UTC and only dim the LED ring. Urgent alerts still pulse.</p>
+              <label for="brightness">Screen brightness <b id="brightVal">80</b></label>
+              <div class="slider"><input id="brightness" type="range" min="8" max="100" value="80"></div>
+              <label for="ledBrightness">LED brightness <b id="ledVal">40</b></label>
+              <div class="slider"><input id="ledBrightness" type="range" min="0" max="100" value="40"></div>
+              <label class="check" style="margin-top:14px"><input id="reverse" type="checkbox"> Reverse encoder direction</label>
+              <label class="check"><input id="quietEnabled" type="checkbox"> Quiet hours</label>
+              <div class="row">
+                <div style="flex:1"><label for="quietStart">Start (UTC)</label><input id="quietStart" type="number" min="0" max="23" value="22"></div>
+                <div style="flex:1"><label for="quietEnd">End (UTC)</label><input id="quietEnd" type="number" min="0" max="23" value="7"></div>
+              </div>
+              <div class="row" style="margin-top:16px"><button class="primary" type="submit">Save &amp; Reboot</button></div>
+              <div class="status" id="botStatus"></div>
+            </div>
+        </form>
+      </section>
+
+      <section class="panel" id="tab-ota">
+        <div class="card" style="max-width:640px">
+          <h2>Firmware OTA</h2>
+          <p class="hint">Upload the <code>.bin</code> from <code>pio run -e crowpanel128</code>. The dial reboots into the new firmware when the write succeeds.</p>
+          <input id="bin" type="file" accept=".bin,application/octet-stream">
+          <div class="bar"><span id="otaBar"></span></div>
+          <div class="status" id="otaStatus">Waiting for a file.</div>
+          <div class="row" style="margin-top:12px"><button class="primary" type="button" id="otaBtn">Upload firmware</button></div>
+          <div class="foot" id="fwFoot"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+const AVATARS = {
+/* AVATAR_DATA_BEGIN */
+  "atlas": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAHAAAAgMBAAMAAAAAAAAAAAAABQYAAwQCAQcI/8QANBAAAgIABAQDBQcFAQAAAAAAAQIDBAAFESEGEjFxBxNBI0JhgaEVIjJSYmPhFBaCkcHR/8QAFwEAAwEAAAAAAAAAAAAAAAAAAwQFBv/EACcRAAECBAUEAwEAAAAAAAAAAAEAAgMEERIFEyGRwVGBobEUMWHw/9oADAMBAAIRAxEAPwD4/wANvD/Bs1lVnzZ5KsbaFIUAMrgjr+n06jXrsMU8B5ak1lsznXmSu4WFCAQ8hHr22PfTD/AVdJ5prKV60Cl7VqQ7KOnpvpqQABuSQADriTiWIPhnLhdzwE/KSrXi96zVsjyKpGY0yuiATr7f2rfXXTtiWcjyK3GI3yuiQDr7D2TfTTXtgHmHiBSrSGLJcljmRdvPvs3M/wARGhAXsWY4mX+IFOzIIs6ySKFGOnn0GbmT4mNyQ3YMpxM+LPUzKO31915TmfLVtqNtPSF8QcGzVlafKXktRrqXhcASoAOv6vXoNemxwpY9zTlUSCeGylirOoeraQnRhrp679QQQdwQQRhA48y1YbK5nCvIk7lZkAACSAenfc99cU8NxB8Q5cXseCk5uVawXsRzIStXJKaoT92uZd/zMf5xn8SLj18nynJ4mKpMjXZ9PfPM0cYPblc93OKsosCbKqoXXeuYt/zKcc8ewm9kmU5xEOZYEalY09w8zSRk9wzjuhwCGwCbaX9TvrTz5RHOJgEN6DhV+D3BR4/47q8PPe+zqflTWb10pzirXiQu8hGo16AdyMefGLgn+wOObGQxZh9p0Wght0Lwj5BaryoGSQDU6eo7rgr4PeJcPhxlPE7VeHquZ5xnNSOjDNdAkrQ1+bWZHi6yc40GmoGw64ni/wCJkPiNkvDC2+HamV5xktaSlJNRAjrS1+bWFEi6x8g201I3PTGh1qpax+G1x7GU5tk8pLJFGLsGvuNzLHIB3DIe6DGnPuW1kltXJ+9XEu35lP8AGMHAMJpZNm2cygqsyClBr755lkkI7BUHdxjrNrAhyq0G12riL/JjjPRGAzbizqN9K+fKqMcRAAd0PKXsgu+UzVXfkWRg0bk7I4/4emGWhmJrNOklZLFaZSlupICVZdQTsN9NQCCN1IBBGm6LghVzJlCpYDOF/BIp0dfn6/PFSZlBENQk4Mct0R2xw1k91jLlGeR1lO/9PfRtU+AkjUhu5VT8MSvw1k9JhLm+ex2VG/kUEbV/gZJFAXuFY/DA4XIJNzNXc/uxlW+mIbkEe4mrof2oyzfXC9sxS287D3Svf7/UW6FWto/u6PX8xNkwRx1kr1YVCVKkYOgGpI2O+mpJJO7EkknXZb4gu+ay1UfnVGLSODs7n/zp/vFNrMnYMtcMnN+ORjq7fP0+WB+GJaUEOhKFGjl+i//Z",
+  "nova": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAGwAAAgMAAwAAAAAAAAAAAAAABQYAAwQCBwj/xAAtEAACAQMCBAUDBQEAAAAAAAABAgMEBREAIQYSE1EHMUFhcRRCcjJigbHBFv/EABcBAAMBAAAAAAAAAAAAAAAAAAIEBQP/xAAnEQABAwIDCQEBAAAAAAAAAAABAAIEAxIRIVETMnGRobHR4fAxYf/aAAwDAQACEQMRAD8A8f6ZrJwpLUL1ri700fpGuOdhjz/b6bEZ8/LVPBtAstSa+XdIWwgwCC2PP+Nj847ad6fEiyyyTR09PAnUnnkJ5IkzjJxudyAANySANUo0cOFzlLmS3MNjFVRWWzQqVW3U7IDzMZF5z8ZbJ1K2y2aZQrW6nVCeZeReQ/GVwdCK3jmjpn6VptCVCq2evXu2XPcRoQFHsSx1KLjqkqX6V2tCU6s2evQO3Mh79NyQw9gVOmtrH3cuXpIbCXv4Hnn39oVe+FJadetbnepj9Y2xzqMef7vXYDPl56Wddrz4jWKWKeOop506kE8ZPJKucZGdwQQQQdwRg6SOMqBYqkV8WyTNhxgABsef87n5z30rJjhouan4UtzzY9FrNyw2qmRSSOQNv3O5/vVfHdY8NmtdsjJC1Iatnx9x5mjjB9gFc/LnWe1TdWipwgOeUIB7jb/NXcb0xqbJa7pCC0dMHoZm7HnaSNvhgzgfgdGSTSOGnhZBoEht2p7H7imTwD8I18VKPifkvq2urtNPA1Ijxgx1M0zOscbMSOXLKq5Gf1aC+IPAB4S4G4N4glrJ3quIY6w1FHLAE+kenmERTOck5znIGMa4+H3Hv/J8FcZ2GOinkqeIYKWOnqopwn0jwTGQPjGSc4xgjGNHfHvxeHipbuFklsQtlZaIJxWSJKpjqppijSSKoA5MsrMQc/q1OzxVhLnAdY81oulskYladVroM/YeZY5APyDKflBqy9cs1qqUYkDkLbdxuP61RwRTGnst1ukyssdQq0ELdyXV5G+FCoD+Y1VdZulRVAcHPKVIHc7f7qgCRSGOikFoMh1uo7D7ig9jrfppGjZQyuCBk4wdHqG6imMiGkhnp5k6c9PKzFJUznB32IIBBG4IBGk/WmGrdRh8sO/rpanVLck9VjtfmjlRZLNVMZLdelos7/T3CNyV9hLGpDD3IU+2pT2SzUrCS43pa0DfoW+N8v7GSRVCj3AY+2hQqUP36hqUH36K5n7aOvlZ7Orhhcenj3/UwV11Wp6Ua0kMFNAnTgp4mYJEmc4G+5JJJJ3JJJ0Bvlb9TIsaqFVAAcHOTrNNVuwwmVHf11m0NSqXZLSjHazNf//Z",
+  "echo": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAHAAAAgIDAQEAAAAAAAAAAAAABAUBBgACAwcI/8QAMBAAAgEDAwIGAgECBwAAAAAAAQIDBAURABIhBjEHE0FRYXEygSIUIxVCUnKCkaH/xAAYAQADAQEAAAAAAAAAAAAAAAADBAUGAv/EACwRAAEDAgQEBAcAAAAAAAAAAAEAAgMEEQUSE5EhUeHwQXGBwRQjMTJhobH/2gAMAwEAAhEDEQA/APj/AFZLP0tPOA9ez04PKxjG8jHcn/L6cEZ79tc+jaES1RrXG7yTiNSAQWx3P1wfvHtq5Q7HjllknWGliXfUVEh4A7fffAAHJJwNUaeAOGZyhYliD43acXqfYIentNngi2JQQNHuyWdN7MfYFsnGsqbPaqhfLkt9Ord/7a7Ng+SuM6UV3WdNFNi2WtJlXhZaxmyfqNCAv7JOsoesaWVhFc7WsMZOTLRO2R9o5IYfAI0xqwfbw2U34SvtqWdvx/vX8Jfeul5YF8+3M9RFnGxsb+3cf6uc/Pbvqua9SkYBY5oZ45opk3xVCfgUzjjPY54IPIPGqZ1fQLDOtfCCI5zhgcfljv8Avk/effS9RAGjM1U8NxB8h05fQ+xTezeXDaKdFLCMoGYnu7HkgfGTofrmrlittvtw/iJlarlUev8AJkjH6CsftjqLVUeZQ05Q5dYwoz2jA4z/AOa5dXw/1Npt9xhDMkAajlJ9DuZ0b6IZh/xOu3O+UbckCNgFW0v5nex787J54BeHNN4mdV3GzVVyraCOitM1x3UdIKmWUxsg8tUyMk7uMckgD10q8V+lqDpHqKC10B6j2vSrM63yzm3TqxZhxGSSUwPy98j0008BvEOk8N+p7nda611lxhr7RPbWSkqxTyx+YyHer4OCApxjnJB9NJ/E7qCy9SXyCustLfqeNKYRSf4xdTXzMwYkEOVGFwfx98n11P8AFaJbdDVbS264W2QNIsKrWQr7NuVHH0Qyk/7Roq8gT2yrRmyRGWdvQY5Cj9gaB6OgentdxuTt5aTKtHEx9TuV5CPoKo+2Gt7pOiW2UuCFKFY0Hfnjcf8AvVBptEAeSzsjAatxZzG9h353uklmq/KY08m4xuchRjlvY6f0tY0LypJHFPHKmypikz5fl5ztOPXIBBHIIyNU/RlNXMgCTAyIDnHbJ+ffS0cuXgqdTSCQ3Cb1FjtlSwkt91FKHP8AGCujbcPp0BDD5IXU0titcEhe43dahI/yioUbn4MjgAfoMfjQiVcbkkTqGYfzkPG0eyjUNVwrGHyu0H+3HnPPu2iXj+tggZai2XOf1fe3Xxum9XWmoMKpAkMES7KWlT8UXOcnPJ55JPJPJ0ivdUJJBArbypzI/oW9h8DnXOe4SMrCPKs/5ue5+B7DQOhyS5uCPTUgjNz331K//9k=",
+  "pulse": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAABAUAAwYBAgj/xAAvEAABAwMCAwcDBQEAAAAAAAABAgMEAAURBhIhMXEHE0FDUWGBgpGhIlKSouEy/8QAFwEBAAMAAAAAAAAAAAAAAAAABAIDBf/EACgRAAAFAwEHBQAAAAAAAAAAAAABAgMRBBJRISOBkaHR4fATFDJhsf/aAAwDAQACEQMRAD8A+P6cW6yqdT3sxamUeCQMqPD8eFV2CKHX+/VyQcJHgT6/FaFspcUpS3EtMNJ3OOK5JT6n3J8OZJraoaNKyvc3F1Aqh80nakVNQLc0nalhsjOf1I3H81HYFudTtUw2BnP6UbT+KBlahjIUUwrelwDzJClZV9KSAPuakXUMZats23obSfMjqVlP0qJB+4p/uKObJTwOPzsD+m98tQLcbIppPew1qeR4pIwocPz40nrauFDZSpDiXY7qdzbieSk+vUHmOYIrPX+KGn+/TyWcKHgD6/NArqNKCvb3l0CKd81HaoHQMMwGgM5UnPHwB4mq9Suqagw4aTgOgyHfc5KUj4AUeqq8RHA5CbxnKE46gVL+kyIEOYkZ7kGO77HJUg/IKh1SasWuadRJwXCSnzEiBFtSnI1PYd2fW7X87USbreJlriWOzO3V1cSIJDjiW1AFCUFQycE448652ydnEfQ0bTd1tl5fulp1FCVLiKlQjFkthJAUlxvJx/0MEHjx6nz2KdpLvZrJ1LMixZLky7WR62xX474aXEdUQUvAkHO0gHAxWT1PqTUGqLiLjqS9XC7zAgNh6Y+p1SUjkkZ5DnwFYush4J006p2FMhqOQ0kSGvY5CVAdQR/EVZPw9AdSc5SnPUDiKo0+kx4MyaoY70CM17nIUo/AA/kKkt0Nw3M5ytOOgNbSFxTpJWD4SceYgBUnanGQugPlpe31OR1plHkiO6ctpdjup2uNL5LT6H3B5EcQRmkdENSSlGxxJWM5HHBFAYqDRoEONkoHvW23undEuSWQfLkoVlP1pBB+QKjNtt7R3S7kl4Dy4yFZV9agAPsaED7X7P7/AOVC+1+z+/8AlW3szNpc+vb6ELVxEnyDCRJTIcSEoSzHZTtbaRyQn0HuTzJ4kmlk98ur2+hyetcdk7kbG0lAzk8ck0PVT9Qa9BNtu0f/2Q==",
+  "spark": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAHAABAAEFAQEAAAAAAAAAAAAABQMAAQIEBgcI/8QANRAAAgEDAwEGBAQFBQAAAAAAAQIDBAURABIhMQYHE1FhcRQiQYFCkaHBFSQyUoKS0eHw8f/EABcBAAMBAAAAAAAAAAAAAAAAAAIDBAX/xAAmEQABAwMBCAMAAAAAAAAAAAABAAIDBBESIRMiMVFxweHwgZGx/9oADAMBAAIRAxEAPwD4/wBP2js6848WvZ4E/Ci43nj9OcevXpqPsvRCSU1smCkTYReDlsdftx9/bXXxlnaeSSoiiiiQvPO5+RF4H0654AA5J4GtejpWvGb0+KIHUrXgtlphj2JQwnnJ3rv/ACJydVUWy0TKVahiC5yuwBD9yuM6Mre11NE3hW62rOiniWsdst6hEIC+xJ1ek7X080hW421YBJw01G7ZHqUckH7EHVm3pb43H1p+eE7OLhojrv2ckgXxaFnnT8SNjcvH6/lnp10Br0mUlBTyR1EU0Eq74JkPysuevPI56g8g9dcj2qohHUmtTG2VsOBjAbzHvgn/AN1FWUjWDNiTLEBqElaykVrgRQc7d24nz5x+Z1h2zqjFbaCgiBRJw1XKM9TuKID7BWP+WoaGfdbYcPwBjZ6gYzrLtbG1VbaG4K/i/D7qSZh9DuLxn2IZh7odMc4mBwbyHb3oiJ3DZO9xndyneNe7tTT1tbBT2q2vcJYbfSiprKkKwURwxlgGYlvqfLz0H3l2K09ne0v8NtE19eIQK8sd5tvwVVDIS2UaPJyMBSGBwc+ms+7S+dn7Bepay/2++Tgxbaaos90+CqqWTIJdX2kNkZGD55013695C95F8tNTDQ1lPTWm2JboZK+r+Jq6gKxYyTSYG5iT5efnrJ1upUJ2NqTJbq+gkyyQBauIZ6HcqOB7hlPuo1LdSkttqUZW/p3KQemOf21q9lI2prbXXB28Px9tJCT9TuV3PsoVf9Q1evn20NTmXgrgjJ+fJx++dazXEQAO5Hv70VIO4Loa3VHhkxHoxyD5HTdJWtTTTq1IksMsZSamk3bWXg8/UYOCD1BwdcxrZiqpAT4jscjr9dRRTFiSx9ktNZ7ZUYlorn8IrHiKtjbj0EiAhvuAfTVRWa20zFq65/FbOWgoo3yfQu6gKPXBPpo/x0KKRNzk5X+311dp4w0n8xnyOD8/P/TzpmUd74j358I7t42S1ZWtUtTqtKkMES7III87Qu7oPqTnqepPJ0Lc5zJJ4QGAp5Hr/wAajkqpDgIzLjoc8j/bWvpcsxege+6//9k=",
+  "orbit": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAGwAAAQUBAQAAAAAAAAAAAAAABQABAwQGAgj/xAAvEAABAwMCAwcDBQEAAAAAAAABAgMEAAYREiEFBzEiMkFhgYKRFENxI1FioeHw/8QAGAEAAwEBAAAAAAAAAAAAAAAAAQMFAgT/xAApEQABAwIDBgcAAAAAAAAAAAABAAIRAwQSIZETIlGhwfAUMWFxsdHh/9oADAMBAAIRAxEAPwDx/Rfh/BlujXKUppPgkY1Hb+qj4FGC3TJX3Wz2Rtuf8rTJUVKdUp5DLLSdbji+6lO3/AdSatWNk2oMdTRMpsBzKqtQYDSdKYrRGc9oaj8mk7BgOp0qitAZz2RpPyKqyblZbUUwoQeSPuSScq9qSAPUmmjXK04oImwg0k/cjE5T7VEg/Iru8RZzgkaZfH4t4meSpcQ4Mtoa4qlOp8UnGobf3QitypRSWlJeQ8y6nU24juqG/wAH9x1BrM8djBDoko7rh7Q22P8AtcN9ZNpjHT0+liowDMK7Aw3CaSCe7n53p7qfU3EiREnAdBkOeZyUoHoAo+6q8R0GK3jOycfG1SXIgvw4stG4ZzHd/juVIPqCoe2mOeTbODeA6d+0ozumFpeVnL6DctvXHd1ycbd4NbNuoa+rejxg/IeddVpbaaQSBknqScDI8yFzT5fQLbt23bvtvjb3GbauJDv0jsiMGJDDrStLjTqASMg9CDg4PkSuVnMGDbVvXHaNycEd4zbNxIa+rZjyQxIZdaVqbdaWQRkHqCMHA8wVzT5gwLkt23bQtvgj3Brat1Dv0jUiSH5D7rqtTjrqwAMk9ABgZPkBEzlJWetV9TkWXDUchoCQ35HISoeoIPtFNPw5CdSSe7n43ri20FiJKmL2DwEZr+RyFLPoAB7hUct0CK5nxTj52q215Fs0O4HTvlCcDuiUOhvaCWz0V0/NGGZC2XXf0W32XUaHG1nsrTsfA7bjY9Qaz9SoeI2Vv51PoXBp5JbXQijvCobx1xZwjg/alA9n8LSCD6gUm+Ew2TrlThIA+1FScq96gAPQGh4dSfEUi6keIpu0ozOAc++nojLeCLvSFvOtfotsMtJ0NtoPZQnc+J3Oep6k0HmPayGx0T1/NcLeJ2Tt51FSq1wamSDnSv/Z",
+  "flux": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAHAAAAQUAAwAAAAAAAAAAAAAABQACAwQGAQcI/8QANRAAAgEDAwEEBgoDAQAAAAAAAQIDBAURABIhBgcTYYExMoKRoeEUIiNBQkNRUmLRcXLwsf/EABcBAQEBAQAAAAAAAAAAAAAAAAMFAgT/xAApEQABAwIDBwUBAAAAAAAAAAABAAIDBBETIVEFEiMxkaHBFCJBgbHh/9oADAMBAAIRAxEAPwDx/o/aenJJlEte7wIfVjUAuwx6fDz8dR9K0SyTGtlXcsTBY1wCGf5en3a1kWGWWSSZYYIl3TzseAP+wAByTjGimmI9rVY2dQMkGJJ9DyVDDbLXApRaGmAzn7X65+OlNbLXOoRqGmIzn7L6h+GhdX1ZTQuY7bbUkUfm1THLeOxSMeZOlSdW00zhLlbEjU8d7Ss2V8djE58iNBhy881S9VQ3w7t6Zfn8VG7dOSQgy0DPOg9aNgA6jHp8fLw0A12PLhViljnWaCVd0E6ngj/sgg8g51k+qqJY5hWxLtWVtsi4ACv8/T79PDMTk5Tdo0DIxiR/Y8hFLViC2U6qTxEZOf1Y6h6yqGht1BbkJCyKamX+R3FEHlhj7WmW+USUEGM8xGPzGm9VxmptlBcY+REpppcfhO4uhP8AnLD2dZA4gvqme8mlcGaDplft2Wg7Auzmm7TOq7jZqq5VtBHRWma47qOkFTLKY2Qd2qZGSd3GOSQB9+hXav0tQdI9RQWugPUe16VZnW+Wc26dWLMOIySSmB6365H3au9i3aAOzq83u5fQairkuNkqbZEYajumgeXbiXOD6u30DB8dY663O53apFVdbjWXCoCBO9qp2lfaPQMsSccnjx11/KgI70ZUNNb7hbnJKxqKmL+J3BX94Kn2Rqe64ntlQrE8wiTj9VOqnSkZprbX3GThZFFNFn8R3B39wCj2hp1wlEdBPnPEQj82OuQjiG2qvxvIpWh+h6Z27dkItNT3ZMDNtDkMjftb56M0tYYDKrwrNBINtRTuOCP6zggjkHB1l9W4K1gFWbc231XU4Zf70747qbT1RjyKKy2W3VJ7y33RIQfyqtWyvgHQHPmBriKy26mPeXC6JMBz3VIrZbw3uBjyB1U+kRPyZIW/3QqfhpfSIk5EkK/6IWPx1iz+V0+/Bfe3B1P5e3hFKusM5iRIVhgjG2np0HAH/uM5JJ5JzoNdqnvCIFbcFO52/c3y1HPWsQVhDLu9Z2OWb+tVNbZHZBUVRkyC/9k=",
+  "bolt": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAwUABAYHCP/EAC0QAAIBAwIFAwIHAQAAAAAAAAECAwQFEQAhBhITMVEHYXEUQUJDYnKRscEi/8QAFgEBAQEAAAAAAAAAAAAAAAAABQME/8QAJxEAAAQDBwUBAAAAAAAAAAAAAAECBAMREiFRYXGRseETFDKh8NH/2gAMAwEAAhEDEQA/APH+tHZuGJahercGenT7RrjnYY7/AKft3379tC4RoVlqDXS7rC2EGAQWx/mx+ceNbKDEgkkkmjgghTqTTSH/AJjXtk43O5AAG5JAGsD12pB0ICTJmlZVr0A6Kz2iFSq2+nKA8zc685+Mtk6lbZ7RMoVrfThCeZeReQ/GVwdKazjWkp26VrtSVCq2evXO2XPkRoQFHsS2pR8a0tQ3SulpSBWbPXoXbKnz03JDD2BXWDt3fnI9bd+cAj3DPwmWlm3GIWXnhiWnXq29nqE+8bY51GO/6vv237d9ZzXUJ8IsUsU0c9PMnPDNHnlkXtkZ3BB2IO4IwdY3i6hWKoFdFsszYcYAAbH+7n5z51vZO1LOhYOes0oKtGgaWfENsp0UkjkDb+Tuf70PjareG0W23RkhagNWTY/EeZo4wfYBWPyx0C2TGSjgCA55QoHuNtF4zpzUWa2XKEFo6cNRSt4PMzo3wwZwP2HU0pInCarz2P7MWUozbqpuLcvsg+9CPTSl9R6riFKu4XSlSzWw1/Tt1AKuoqMNjppHzDLH7Adzqr64+ncXpxxDbbdDdpq+O42yK4LHVUn0tVTByR05ouY8jjHbP9aP6Heo1B6fy8SJcbVca+nvlrNvY0NaKWaEFsl1cq2D4220P1q9Rqf1AnsMVFZ6i30dkt4oYXrK01dXUDmzzSy8o5j4GNsnzpa2YGCrgiraa03K3SElYFWthz+E8ypIB8hlPyg0S8YmtlQjEgchbbyNx/WgcGU5p7Pc7nMCsc6rRRN5JZXdvhQqg/vGh3OYx0c4cHPKVI9zt/uiVJI3CjTeWxfZhhKjJuklXHpM/sgostZ9PI0bKGDggZOMHTyiugpuohpYpoJk6c0EjMUkTvg77HIBBG4IBGsnqxFVOow+WHn763xm5LOYwQXCodgdT2a0VTGSgu4o8/kV8bZX2EkakMPchT7akFmtFM3Ur7wtYB+RQRtlvYySKAo9wGPtpYKhT2YfzqGoUd2H86l04spVH6/OcRTqQpzoL3+8YB7W3MVHTRaWKCnhTpwwRswSNc5wN9ySSSTuScnSO81n1EixqoUIADg5ydV5ap2GEyo8/fVfVILckWicZwqIUh//2Q==",
+  "quill": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAHAAAAgICAwAAAAAAAAAAAAAABAUABgEDAgcI/8QAMhAAAgEDAwIFAwMCBwAAAAAAAQIDBAURABIhBjETQVFhcQcigRQVMiNCUnKCkaGxwf/EABgBAAMBAQAAAAAAAAAAAAAAAAEDBQIE/8QAKxEAAQIDAwwDAAAAAAAAAAAAAQACAwQREiGRBRMUIjFBUXGBweHwobHR/9oADAMBAAIRAxEAPwDx/qyWfpaecB69mpweRGMbyMdyf7fLgjPftrV0dQiWqNa4z4JxGCAQWx3PxwfnHpq5w7HjllknSGlhXfUVEh4A/wC+/AA5JOBrpYwG8qLlCefDObh9T2CHp7TZ4IiiUEDR7slnXezH0BbJxqVNntVQvhyW+nVu/wDTXZsHuVwdKK7rOmimxbLWkyrwstYzZPxGhAX8knUoesqWVhFc7UsMZOTLRO2R8o5IYewI1u03Yp+iztLdDjf9+UvvXTEsC+PbmeoizjY2N/buP8XOfft31XNdpSMNsc0U8c0Uyb4qhM7CmccZ7HPBB5B4OqZ1fQLDOK+EERzthgcfyx3/ADyfnPrrD2UvCoZPnnRDm4nQ9im9m8OG0U6LuEZQMxPd2PJA9snQ/XVXLFbbdbh9izK1XKo8/uZIx+ArH5Y6xaqjxKGnKHLrGFGe0YHGf+Naur4f1Npt1xhDMkAajlJ8juZ0b4IZh/pOiTqpUNgE00v4nGh95qy/STobp27dGdV9e9ZVFy/YunFgj/R250Soq55m2oodgQijjJwTzx25n1a6G6dtXRfSnX3RtRcv2PqITxGjuLo9RSTwttdd6gB1PODgHj34U/TP6h1PR1BerJVWahv/AE9fYkjuVsrHdFlKHKOroQyOp8x/4CGv1v6+s3V1D0vZ+k6GSz9OWagKwWhozikqHOZj4pYmbcRkOdp75GSSUb1eSDoaqaW3XC3SBpFhC1kK57NuVHHwQyk/5Roq9AT2yqRmyRGWdvIY5Cj8jQPR0D09ruNyc+GkyrRxMfM7leQj4CqPlxrndJ0S2yl1IUoVjQd+eNx/308HVUGIwGacWcRjQe89qSWar8JjTybjG5yFXHLeh0/pawwvKkkcU8cqbKmKTPh+HnO04884II5BGRqn6Mpq90UJMDIgOcdsn39dYDqKjMSoiXhN6ix2ypIkt91FKHP2wV0bbh8OgIYe5C6zTWK1wSM9xu61Cx/yioUbn2MjgAfgMfbQiVcbkkTqGYffIeNo9FGsNWQrGG3LtB/px5zz6to3JFmPSzaPx+ed6cVdaZzCqwJDBEuylpUztRe+Tnk88knknk6Q3upEkggVt5U5kfyLeg9hzrXPcJGVhEWVn/m57n2HoNA6DnVT5eVEM1K//9k=",
+  "helix": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAHAAAAgMBAAMAAAAAAAAAAAAAAAUDBAYBAgcI/8QAMBAAAQMCBAMHAwUBAAAAAAAAAQIDBAURAAYSITFBcQcTIjJDYaEUkeFRcoGT8YL/xAAXAQEBAQEAAAAAAAAAAAAAAAAAAwUE/8QAJhEAAQMDAgUFAAAAAAAAAAAAAAECEQMEEiFRgZHR4fAUYaGxwf/aAAwDAQACEQMRAD8A+P8AGho+Wlvo76oOLjNk+FCQCtW3xy4/GIcqQQ9J+qX5W1WQDaxVbienH/Ma9oodUtbjyGIrCNbry/KhA5n3JNgBuSbDFJMe/vXMXCnxXoQMUqkMoKURWSCb+NvWfuScD9KpDyAlcVkAG/gb0H7gjCydm6G0soptJQ8ketLWq6vcISoBP8knBBzdDcWEVKkoaSfWiLVdP/ClEK/gjA4PT3kZw7mk/fcoVjLTjCO+p7i5LYPiQoALTt88/wA4z2PZTpQ2pC23kvxX0a2nkeVaL8RfgQdiDuCLHGQzXBDMn6pHlcVZYFrBVuI68f8AcDvsL1z1wqcF/FGlK0x6UwkE3Wi+/IHc/OIs5vrYplPpyTYPpMt+3M6ihAPQJUeqjiKnvB2nNWvqbQBvzA2P2wZqSqZSqfUUC/04VEftyOpS0E9QpQ6pOBJjIuWq7decLHm8D3sq7M5efsrZyqdNcnO1DL8Rh+NAiRC+uYpxak6ABuLBN9gcd7U+zKXkHKOTatU1zmajmCNIdk0+XELC4amlpSE2PiNwq+4HLEXZl2iu5JyhnSjRY8sTMxRGI7EyNJ7lURTa1K1bbm+q2xGO9pfaM7nXJWS6HLjzDMy5GkMvzZMrvlSy6tKgrfcW023Jw1k3BVkt9b9OqFOUbhlIls35HUlCwOoUk9UjE1V0yKU+lRN0IvtzA3HziplRKodLqFRULd+kQ2L8zqStZH7QlI6qGCe+Gqc7e+pxBG3IHYfc4GI9k3LlbunOEnzeRPS5RYc0cibj9L/nDqJMTEeVqaQ/EfRodZc8riCeBtuCCLgjcEAjGYxbYmFKO7dQXE3uDexGBoV7dH6jWTR6S+rXArCI4PozG13T0cQkhQ9yAcEaj0llWufWESAPRhtrurqtaQEj3AJ9sUBJYPpn+z8YDJYHpn+z8YEcK0Y5L8dO/uNpcxMt5IS0hiJHRoaZb8raL8Bfckk3JO5JucJapKL7mjkDc/pf8Y8X5hU33bSS2m9yb3JxUwgtQt0Zqf/Z",
+  "ember": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAwADADASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAABQYBAwQCBwj/xAAzEAACAQMCBAQEBAcBAAAAAAABAgMEBREAIQYSEzFBUWFxBxQigSMyUpEVFzNCcqHBkv/EABcBAAMBAAAAAAAAAAAAAAAAAAABAgP/xAAbEQEBAAIDAQAAAAAAAAAAAAAAAQIRITFBUf/aAAwDAQACEQMRAD8A+P8ATRYeFJKkda5vJTRkfTGmOdsjYn9O+NsZ79tU8GW5ZZzcZsFIW5Y12PM+O+O+2R9yPLT5EXd6iaarhgghjL1NS5+hE2GTgbkkgADcnYa3xn1nayU1nsdPEEjtsDZYljIokPh2LZI1NVZ7FUIyPbYVXOU6ahD9yuCdtB7hx1RwMIbVaFqo0JxPcHbLeojjICj0LMdTQceUtRKyXa0LTLJs1Rb3bK+OTG5IYegKn11W8S1Qm+cJy0y9a2u9SgzzRsBzqMdx+rx8Ae3fSxr12ctGtLLDVw1FPMnUpp4z9DrzYzuMgg5yDuCCDpF42t4iqzcIyCsz4kAxgP5jzzgn399TlDlF7KUgs1LGgbPLzFifPfH7k6q+IVaYLPbbbCGSOpV66cZyWIZo4wfYK593Os9tqee0U+JDygcvTPmBgny8NdcdQtW2a3XNJOt8sHoKhwScEs0kROfAhnHuh0/B6ZuLPgrdrFYLJXR3Q3GvvSURo6KC1VSq7VQHTT5llEHPuBy8+dB7h8G/ibQUlRV1fCFbHDTwSzyt1YjhIiRJsHJLLg8yjLAbkY0eunxrmuA4ZqJuFKQXDh57eaeoF0q+nIKMqVDQc/SywXBYLkZODnVH86rv16Wb+B27mp5L3Iv4j7m5/wBT/wAf2+fjrLlZf+H1Y01pudsly8dOEroBn8p51jkA/wAlZT7oNXXoxz2isjZW/JzKQ35cb7+fbWPgeFqOz3G5u3SFQEoKdjtk86ySMPRQig+rjU3Op5bbWEzbMvKRk/WScA/7zvrWdI9L9pqukWgbs5yD5HH/AHb9tMdDcWpKioVqGOenmiMdRSS83I6bHfxGCAQe4OCNJutcNdKCeq7tkYLZ3O3Y+eplOwcqLDZ6rE1uvHyKudoLjE/0nyEsasH9yFPpqYOH7RSOz3K8Gt6e7U9uhfJ9GkkVQg9QrH00K+ZjMaET75OVII5e2/3/AOa6epiDTH5okeBwfxN/9ee+jgao5X3Fqt6VUo46emhTp09PFzcipzE4GdySSct3JJJ30vXmpMsphA5VRskevl9tUy1srYEbMoXsc7j28tZdFokf/9k="
+  /* AVATAR_DATA_END */
+};
+const FALLBACK = [
+  ["atlas","Atlas","Lead","#F59E0B","A"],
+  ["nova","Nova","Ops","#38BDF8","N"],
+  ["echo","Echo","Comms","#06B6D4","E"],
+  ["pulse","Pulse","Systems","#2563EB","P"],
+  ["spark","Spark","R&D","#A855F7","Sp"],
+  ["orbit","Orbit","Web","#7C3AED","O"],
+  ["flux","Flux","Home","#EF4444","F"],
+  ["bolt","Bolt","Desk","#F97316","B"],
+  ["quill","Quill","Docs","#14B8A6","Q"],
+  ["helix","Helix","Labs","#10B981","H"],
+  ["ember","Ember","Support","#94A3B8","Em"]
+];
+let state = null;
+let selected = "nova";
+
+function mono(id) {
+  const row = FALLBACK.find(b => b[0] === id);
+  return row ? row[4] : (id || "?").slice(0, 2).toUpperCase();
+}
+function when(ts) {
+  if (!ts) return "";
+  const ms = ts < 1e12 ? ts * 1000 : ts;
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+function el(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstChild;
+}
+
+function paintStatus() {
+  const wifi = state && state.wifi && state.wifi.connected;
+  const relay = state && state.relay && state.relay.connected;
+  const wifiPill = document.getElementById("wifiPill");
+  const relayPill = document.getElementById("relayPill");
+  wifiPill.className = "pill" + (wifi ? " on" : "");
+  relayPill.className = "pill" + (relay ? " on" : wifi ? " warn" : "");
+  wifiPill.lastElementChild.textContent = wifi ? "Wi-Fi " + (state.wifi.ssid || "") : "Wi-Fi offline";
+  relayPill.lastElementChild.textContent = relay ? "Relay connected" : "Relay offline";
+  const id = state && state.dial ? state.dial.id : "dial";
+  document.getElementById("sub").textContent = id + " · ESP Buddies";
+  document.getElementById("fwFoot").textContent = state && state.fw ? "Running firmware " + state.fw : "";
+}
+
+function render() {
+  const bots = (state && state.bots && state.bots.length) ? state.bots : FALLBACK.map(b => ({
+    id: b[0], name: b[1], role: b[2], color: b[3], enabled: true, unread: 0
+  }));
+  if (!bots.some(b => b.id === selected)) selected = bots[0].id;
+  const list = document.getElementById("botList");
+  list.innerHTML = "";
+  const checks = document.getElementById("checks");
+  checks.innerHTML = "";
+  for (const bot of bots) {
+    const btn = el(`<button type="button" class="bot${bot.id === selected ? " on" : ""}">
+      <img class="avatar" alt=""><div><b></b><span></span></div></button>`);
+    const pic = btn.querySelector(".avatar");
+    if (AVATARS[bot.id]) pic.src = AVATARS[bot.id];
+    else { pic.remove(); const sw = el(`<i class="swatch"></i>`); sw.style.background = bot.color; btn.insertBefore(sw, btn.firstChild); }
+    btn.querySelector("b").textContent = bot.name;
+    btn.querySelector("span").textContent = bot.role;
+    if (bot.unread) {
+      const badge = el(`<em class="badge"></em>`);
+      badge.textContent = bot.unread > 9 ? "9+" : String(bot.unread);
+      btn.appendChild(badge);
+    }
+    btn.onclick = () => { selected = bot.id; render(); };
+    list.appendChild(btn);
+    const check = el(`<label class="check"><input type="checkbox"><img class="avatar" alt=""><span></span></label>`);
+    check.querySelector("input").checked = bot.enabled !== false;
+    check.querySelector("input").dataset.id = bot.id;
+    const checkPic = check.querySelector(".avatar");
+    if (AVATARS[bot.id]) checkPic.src = AVATARS[bot.id];
+    else { checkPic.remove(); const sw = el(`<i class="swatch"></i>`); sw.style.background = bot.color; check.querySelector("input").after(sw); }
+    check.querySelector("span").textContent = bot.name + " · " + bot.role;
+    checks.appendChild(check);
+  }
+  const bot = bots.find(b => b.id === selected) || bots[0];
+  const emblem = document.getElementById("emblem");
+  emblem.innerHTML = "";
+  if (AVATARS[bot.id]) {
+    const face = document.createElement("img");
+    face.className = "avatar";
+    face.alt = "";
+    face.src = AVATARS[bot.id];
+    emblem.appendChild(face);
+    emblem.style.background = "transparent";
+  } else {
+    emblem.textContent = mono(bot.id);
+    emblem.style.background = bot.color;
+  }
+  document.getElementById("botName").textContent = bot.name;
+  document.getElementById("botRole").textContent = bot.role;
+  const unread = bot.unread || 0;
+  const pill = document.getElementById("unreadPill");
+  pill.className = "pill" + (unread ? " warn" : " on");
+  pill.lastElementChild.textContent = unread ? unread + " unread" : "Caught up";
+  const log = document.getElementById("log");
+  log.innerHTML = "";
+  const msgs = ((state && state.messages) || []).filter(m => m.botId === bot.id);
+  if (!msgs.length) {
+    log.appendChild(el(`<div class="msg"><p>No messages yet. Send one from here, or wait for this bot to push.</p></div>`));
+  }
+  for (const m of msgs) {
+    const mine = m.from === "user";
+    const node = el(`<article class="msg${mine ? " user" : ""}"><b></b><p></p><time></time></article>`);
+    node.querySelector("b").textContent = mine ? "You" : (m.title || bot.name);
+    node.querySelector("p").textContent = mine ? (m.text || "") : (m.body || m.text || "");
+    node.querySelector("time").textContent = when(m.ts);
+    if (!mine && !m.title) node.querySelector("b").textContent = bot.name;
+    log.appendChild(node);
+  }
+  paintStatus();
+  paintNearby();
+  if (state && state.dial) fillForms();
+}
+
+function fillForms() {
+  const d = state.dial;
+  const set = (id, value) => {
+    const node = document.getElementById(id);
+    if (document.activeElement === node) return;
+    if (node.type === "checkbox") node.checked = !!value;
+    else node.value = value == null ? "" : value;
+  };
+  set("ssid", state.wifi ? state.wifi.ssid : "");
+  set("relayUrl", state.relay ? state.relay.url : "");
+  set("dialName", d.name);
+  set("dialId", d.id);
+  set("dialToken", d.token);
+  set("brightness", d.brightness);
+  set("ledBrightness", d.ledBrightness);
+  set("reverse", d.reverse);
+  set("quietEnabled", d.quietEnabled);
+  set("quietStart", d.quietStart);
+  set("quietEnd", d.quietEnd);
+  document.getElementById("brightVal").textContent = d.brightness;
+  document.getElementById("ledVal").textContent = d.ledBrightness;
+  const prox = state.proximity || {};
+  set("proxRange", prox.range || "desk");
+  set("squadMode", prox.mode || "auto");
+  set("accountKey", prox.accountKey || "");
+  const source = document.getElementById("accountSource");
+  if (prox.accountKey) source.textContent = "Pairing with the shared account key.";
+  else if (prox.accountFromRelay) source.textContent = "Pairing with the relay account fingerprint.";
+  else source.textContent = "Waiting for the relay fingerprint, or set a shared key.";
+}
+
+function paintNearby() {
+  const box = document.getElementById("nearbyList");
+  if (!box) return;
+  const prox = (state && state.proximity) || {};
+  const peers = prox.peers || [];
+  box.innerHTML = "";
+  if (prox.range === "off") {
+    box.appendChild(el(`<div class="pill"><i></i><span>Nearby: off</span></div>`));
+    return;
+  }
+  if (!peers.length) {
+    box.appendChild(el(`<div class="pill"><i></i><span>Nearby: none</span></div>`));
+    return;
+  }
+  for (const peer of peers) {
+    const row = el(`<div class="pill on"><i></i><span></span></div>`);
+    row.lastElementChild.textContent = "Nearby: " + peer.dialId + " (" + peer.rssi + " dBm · " + (peer.botName || "Bot") + ")";
+    box.appendChild(row);
+  }
+}
+
+async function load() {
+  try {
+    const res = await fetch("/api/state", { cache: "no-store" });
+    if (!res.ok) throw new Error("state " + res.status);
+    state = await res.json();
+  } catch (err) {
+    if (!state) state = null;
+  }
+  render();
+  document.body.dataset.ready = "1";
+}
+
+function settingsBody(extra) {
+  const enabled = [...document.querySelectorAll("#checks input")].filter(n => n.checked).map(n => n.dataset.id);
+  return Object.assign({
+    ssid: document.getElementById("ssid").value.trim(),
+    password: document.getElementById("password").value,
+    relayUrl: document.getElementById("relayUrl").value.trim(),
+    dialName: document.getElementById("dialName").value.trim(),
+    dialId: document.getElementById("dialId").value.trim(),
+    dialToken: document.getElementById("dialToken").value.trim(),
+    brightness: Number(document.getElementById("brightness").value),
+    ledBrightness: Number(document.getElementById("ledBrightness").value),
+    reverse: document.getElementById("reverse").checked,
+    quietEnabled: document.getElementById("quietEnabled").checked,
+    quietStart: Number(document.getElementById("quietStart").value),
+    quietEnd: Number(document.getElementById("quietEnd").value),
+    proximity: document.getElementById("proxRange").value,
+    squadMode: document.getElementById("squadMode").value,
+    accountKey: document.getElementById("accountKey").value.trim(),
+    enabled
+  }, extra || {});
+}
+
+async function save(statusId) {
+  const status = document.getElementById(statusId);
+  status.textContent = "Saving…";
+  const res = await fetch("/api/settings", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(settingsBody())
+  });
+  status.textContent = res.ok ? "Saved. Rebooting the dial…" : "Save failed.";
+}
+
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b === btn));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "tab-" + btn.dataset.tab));
+  };
+});
+document.getElementById("composer").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const text = document.getElementById("draft").value.trim();
+  if (!text) return;
+  const res = await fetch("/api/reply", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ botId: selected, text })
+  });
+  if (res.ok) {
+    document.getElementById("draft").value = "";
+    await load();
+  }
+};
+document.getElementById("netForm").onsubmit = (ev) => { ev.preventDefault(); save("netStatus"); };
+document.getElementById("botForm").onsubmit = (ev) => { ev.preventDefault(); save("botStatus"); };
+document.getElementById("brightness").oninput = (ev) => { document.getElementById("brightVal").textContent = ev.target.value; };
+document.getElementById("ledBrightness").oninput = (ev) => { document.getElementById("ledVal").textContent = ev.target.value; };
+document.getElementById("scanBtn").onclick = async () => {
+  const box = document.getElementById("nets");
+  box.textContent = "Scanning…";
+  const res = await fetch("/api/wifi/scan");
+  const data = await res.json();
+  box.innerHTML = "";
+  for (const net of data.networks || []) {
+    const btn = el(`<button type="button"></button>`);
+    btn.textContent = net.ssid + "  " + net.rssi + " dBm" + (net.open ? "  open" : "");
+    btn.onclick = () => { document.getElementById("ssid").value = net.ssid; };
+    box.appendChild(btn);
+  }
+  if (!box.children.length) box.textContent = "No networks found.";
+};
+document.getElementById("otaBtn").onclick = () => {
+  const file = document.getElementById("bin").files[0];
+  const status = document.getElementById("otaStatus");
+  const bar = document.getElementById("otaBar");
+  if (!file) { status.textContent = "Choose a .bin first."; return; }
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/ota");
+  xhr.upload.onprogress = (ev) => {
+    if (!ev.lengthComputable) return;
+    const pct = Math.round(ev.loaded * 100 / ev.total);
+    bar.style.width = pct + "%";
+    status.textContent = "Uploading " + pct + "%";
+  };
+  xhr.onload = () => {
+    bar.style.width = "100%";
+    status.textContent = xhr.status === 200 ? "Installed. The dial is rebooting." : "Upload failed.";
+  };
+  xhr.onerror = () => { status.textContent = "Upload failed."; };
+  const body = new FormData();
+  body.append("firmware", file, file.name);
+  xhr.send(body);
+};
+let voiceOn = localStorage.getItem("gad-voice") === "1";
+let lastSpoken = "";
+let voicePrimed = false;
+
+function paintVoice() {
+  const btn = document.getElementById("voiceToggle");
+  if (!btn) return;
+  btn.textContent = voiceOn ? "Voice alerts on" : "Voice alerts off";
+  btn.className = voiceOn ? "ghost on" : "ghost";
+  btn.id = "voiceToggle";
+}
+
+function speak(text) {
+  if (!voiceOn || !text || !window.speechSynthesis) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utter);
+}
+
+function maybeSpeak(bots) {
+  const msgs = (state && state.messages) || [];
+  let newest = null;
+  for (const msg of msgs) {
+    if (msg.from === "user") continue;
+    if (!newest || (msg.ts || 0) >= (newest.ts || 0)) newest = msg;
+  }
+  if (!newest) return;
+  const key = (newest.botId || "") + ":" + (newest.ts || 0) + ":" + (newest.title || newest.body || "");
+  if (!voicePrimed) { voicePrimed = true; lastSpoken = key; return; }
+  if (key === lastSpoken) return;
+  lastSpoken = key;
+  const bot = bots.find(b => b.id === newest.botId);
+  const name = bot ? bot.name : "a bot";
+  const prompt = newest.voicePrompt || "I need you—are you there?";
+  const extra = newest.body || newest.text || "";
+  speak("Hey there, it's " + name + ". " + prompt + (extra ? " " + extra : ""));
+}
+
+document.getElementById("voiceToggle").onclick = () => {
+  voiceOn = !voiceOn;
+  localStorage.setItem("gad-voice", voiceOn ? "1" : "0");
+  paintVoice();
+};
+document.getElementById("voiceUnlock").onclick = () => {
+  voiceOn = true;
+  localStorage.setItem("gad-voice", "1");
+  paintVoice();
+  speak("Voice alerts are on.");
+};
+document.getElementById("micBtn").onclick = () => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const draft = document.getElementById("draft");
+  if (!Rec) {
+    draft.placeholder = "This browser has no speech recognition. Type instead.";
+    return;
+  }
+  const rec = new Rec();
+  rec.lang = "en-US";
+  rec.onresult = (ev) => {
+    const said = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+    if (said) draft.value = said;
+  };
+  rec.onerror = () => { draft.placeholder = "Mic didn't catch that. Type instead."; };
+  draft.placeholder = "Listening…";
+  rec.start();
+};
+paintVoice();
+
+const renderBots = render;
+render = function () {
+  renderBots();
+  const bots = (state && state.bots && state.bots.length) ? state.bots : FALLBACK.map(b => ({
+    id: b[0], name: b[1], role: b[2], color: b[3], enabled: true, unread: 0
+  }));
+  maybeSpeak(bots);
+};
+
+load();
+setInterval(load, 2000);
+</script>
+</body>
+</html>

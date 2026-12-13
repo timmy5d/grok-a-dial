@@ -1,0 +1,11 @@
+node_modules/
+.pio/
+.pioenvs/
+.piolibdeps/
+.env
+*.bin
+.DS_Store
+relay/data/
+preview/node_modules/
+.venv/
+__pycache__/

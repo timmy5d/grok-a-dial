@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grok-A-Dial proximity squad</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #05060a; font-family: Inter, "Liberation Sans", sans-serif; }
+  #squad {
+    width: 1360px; height: 780px; position: relative; overflow: hidden; color: #f8fafc;
+    background:
+      radial-gradient(ellipse 70% 42% at 50% 78%, rgba(42, 33, 24, 0.55), transparent 70%),
+      radial-gradient(circle at 50% 42%, #141824 0, #090b10 58%, #05060a 100%);
+  }
+  .brand { display: flex; justify-content: center; padding-top: 18px; }
+  .brand img {
+    width: 148px; height: 148px; border-radius: 50%;
+    box-shadow: 0 0 40px rgba(34, 211, 238, 0.18), 0 0 80px rgba(52, 211, 153, 0.08);
+  }
+  .row { display: flex; align-items: center; justify-content: center; margin-top: -6px; }
+  .unit { width: 430px; height: 430px; position: relative; }
+  .unit .device { position: absolute; left: 0; top: 0; transform: scale(0.768); transform-origin: top left; }
+  .device { position: relative; width: 560px; height: 560px; }
+  .bezel {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 50% 36%, #3a4252 0, #1a1e27 42%, #0b0d12 70%);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -12px 24px rgba(0, 0, 0, 0.55);
+  }
+  .bezel::after {
+    content: ""; position: absolute; left: 50%; bottom: 18px; width: 18px; height: 6px;
+    margin-left: -9px; border-radius: 99px; background: #6b7280; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35);
+  }
+  .leds { position: absolute; inset: 18px; }
+  .leds i {
+    position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%;
+    background: var(--led, #38bdf8); transform: rotate(var(--a)) translateY(-248px);
+    box-shadow: 0 0 8px 3px var(--led, #38bdf8), 0 0 22px 6px color-mix(in srgb, var(--led, #38bdf8) 70%, transparent);
+  }
+  .glass {
+    position: absolute; inset: 78px; border-radius: 50%; overflow: hidden; background: #07080d;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.05), 0 0 0 8px #05070b;
+  }
+  .screen { position: absolute; inset: 0; }
+  .shine {
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: linear-gradient(160deg, rgba(255,255,255,0.14), transparent 36%, transparent 70%, rgba(255,255,255,0.04));
+  }
+  .pip {
+    position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%;
+    left: 196px; top: 196px; transform: translate(var(--x), var(--y));
+  }
+  .pip.on { width: 22px; height: 22px; margin: -11px; box-shadow: 0 0 0 3px #f8fafc, 0 0 16px var(--c); }
+  .pip.near { width: 16px; height: 16px; margin: -8px; }
+  .center { position: absolute; left: 78px; top: 78px; width: 236px; text-align: center; }
+  .halo {
+    width: 112px; height: 112px; margin: 8px auto 0; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle, #0c1018 0 46%, var(--c) 47% 58%, transparent 59%);
+    box-shadow: 0 0 28px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .halo b { font-size: 28px; letter-spacing: -0.04em; color: var(--c); }
+  .name { margin: 10px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+  .role { margin: 2px 0 0; color: var(--c); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .squadtag {
+    position: absolute; left: 0; right: 0; top: 22px; text-align: center;
+    color: #34d399; font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+  }
+  .status {
+    position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: center; align-items: center; gap: 8px;
+    color: #34d399; font-size: 12px; letter-spacing: 0.14em;
+  }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
+  .status b { letter-spacing: 0.08em; }
+  .prow {
+    position: absolute; display: flex; justify-content: center; align-items: center; gap: 8px;
+    padding: 0 12px; box-sizing: border-box;
+    border: 1px solid #1c2433; background: transparent; opacity: 0.78;
+  }
+  .prow .who { text-align: center; }
+  .prow.edge { top: 84px; left: 84px; width: 236px; height: 64px; border-radius: 30px; }
+  .prow.edge.down { top: 256px; }
+  .prow.on {
+    top: 162px; left: 40px; width: 324px; height: 81px; border-radius: 37px; opacity: 1;
+    background: #0b0f17; border: 2px solid var(--c);
+    box-shadow: 0 0 0 1px var(--c), 0 0 14px color-mix(in srgb, var(--c) 40%, transparent);
+  }
+  .prow img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--c, #334155); }
+  .prow.on img { width: 48px; height: 48px; }
+  .prow b { display: block; font-size: 13px; color: #c5cedd; }
+  .prow.on b { font-size: 18px; color: #f8fafc; }
+  .prow span { color: #64748b; font-size: 11px; letter-spacing: 0.04em; }
+  .prow.on span { color: var(--c); }
+  .prow em { background: #ef4444; color: white; border-radius: 99px; font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 6px; }
+  .voice { position: absolute; inset: 0; text-align: center; }
+  .vrings { position: absolute; left: 202px; top: 106px; width: 0; height: 0; }
+  .vrings i {
+    position: absolute; border-radius: 50%; border: 2px solid var(--c); left: 50%; top: 50%; transform: translate(-50%, -50%);
+  }
+  .vface { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin-top: 58px; box-shadow: 0 0 0 3px var(--c), 0 0 24px var(--c); }
+  .vname { margin: 8px 0 0; font-size: 16px; font-weight: 700; }
+  .vprompt { margin: 4px 28px 0; font-size: 12px; color: #e8edf7; line-height: 1.3; }
+  .vbtn { margin: 6px auto 0; width: 150px; height: 22px; border-radius: 99px; display: grid; place-items: center; font-size: 12px; background: #1c2433; }
+  .vbtn.on { background: var(--c); color: #0b0d12; font-weight: 700; }
+  .rim { position: absolute; inset: 8px; border-radius: 50%; border: 2px solid var(--c, #38bdf8); pointer-events: none; }
+  .arc { width: 168px; height: 430px; overflow: visible; }
+  .caption {
+    margin: 8px 0 0; text-align: center; color: #93a0b8; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<section id="squad">
+  <div class="brand"><img src="../assets/grok-a-dial-boot-logo.jpg" alt="Grok-A-Dial, ESP Buddies"></div>
+  <div class="row">
+    <div class="unit" id="left"></div>
+    <svg class="arc" viewBox="0 0 168 430" aria-hidden="true">
+      <defs>
+        <linearGradient id="link" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#34d399"/>
+          <stop offset="1" stop-color="#22d3ee"/>
+        </linearGradient>
+        <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="3.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <path d="M8 230 C 48 70, 120 70, 160 230" fill="none" stroke="url(#link)" stroke-width="3" stroke-linecap="round" filter="url(#glow)" opacity="0.95"/>
+      <path d="M22 230 C 58 112, 110 112, 146 230" fill="none" stroke="url(#link)" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>
+      <circle cx="84" cy="118" r="4" fill="#34d399"/>
+      <circle cx="84" cy="118" r="9" fill="none" stroke="#22d3ee" stroke-width="1.2" opacity="0.8"/>
+    </svg>
+    <div class="unit" id="right"></div>
+  </div>
+  <p class="caption">ESP Buddies · same account · ESP-NOW</p>
+</section>
+<script>
+const BOTS = [
+  ["atlas","Atlas","Lead","#F59E0B","A"],
+  ["nova","Nova","Ops","#38BDF8","N"],
+  ["echo","Echo","Comms","#06B6D4","E"],
+  ["pulse","Pulse","Systems","#2563EB","P"],
+  ["spark","Spark","R&D","#A855F7","Sp"],
+  ["orbit","Orbit","Web","#7C3AED","O"],
+  ["flux","Flux","Home","#EF4444","F"],
+  ["bolt","Bolt","Desk","#F97316","B"],
+  ["quill","Quill","Docs","#14B8A6","Q"],
+  ["helix","Helix","Labs","#10B981","H"],
+  ["ember","Ember","Support","#94A3B8","Em"]
+];
+
+function pips(active) {
+  const n = BOTS.length;
+  const R = 158;
+  let html = "";
+  for (let i = 0; i < n; i++) {
+    const delta = i - active;
+    const ang = -Math.PI / 2 + delta * 2 * Math.PI / n;
+    const x = Math.cos(ang) * R;
+    const y = Math.sin(ang) * R;
+    let dist = Math.abs(delta);
+    if (dist > n / 2) dist = n - dist;
+    const cls = i === active ? "pip on" : dist === 1 ? "pip near" : "pip";
+    html += `<i class="${cls}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--c:${BOTS[i][3]};background:${BOTS[i][3]}"></i>`;
+  }
+  return html;
+}
+
+function face(id) { return `../assets/avatars/${BOTS[id][0]}.png`; }
+
+function shell(color, inner) {
+  const leds = [0, 72, 144, 216, 288].map(a => `<i style="--a:${a}deg"></i>`).join("");
+  return `<div class="device" style="--led:${color}">
+    <div class="bezel"><div class="leds">${leds}</div>
+      <div class="glass"><div class="screen">${inner}<div class="shine"></div></div></div>
+    </div>
+  </div>`;
+}
+
+function partyRow(botIndex, kind, unread) {
+  const b = BOTS[botIndex];
+  const cls = kind === "center" ? "prow on" : kind === "down" ? "prow edge down" : "prow edge";
+  return `<div class="${cls}" style="--c:${b[3]}">
+    <img src="${face(botIndex)}" alt="">
+    <div class="who"><b>${b[1]}</b><span>${b[2]}</span></div>
+    ${unread ? `<em>${unread}</em>` : "<em style='visibility:hidden'>0</em>"}
+  </div>`;
+}
+
+function party(squad) {
+  const rows = partyRow(10, "up", 0) + partyRow(0, "center", 0) + partyRow(1, "down", 2);
+  return shell("#F59E0B", `
+    <div class="rim" style="--c:#F59E0B"></div>
+    <div class="squadtag">SQUAD ${squad}/2</div>
+    ${rows}
+    <div class="status"><i></i>LIVE<b>${squad}/2</b></div>`);
+}
+
+function voice(squad) {
+  const b = BOTS[1];
+  return shell(b[3], `
+    <div class="rim" style="--c:${b[3]}"></div>
+    <div class="voice" style="--c:${b[3]}">
+      <div class="vrings"><i style="width:104px;height:104px"></i><i style="width:124px;height:124px;opacity:.65"></i><i style="width:146px;height:146px;opacity:.35"></i></div>
+      <img class="vface" src="${face(1)}" alt="">
+      <div class="vname">${b[1]}</div>
+      <p class="vprompt">Hey there, I need you—are you there?</p>
+      <div class="vbtn on" style="--c:${b[3]}">I'm here</div>
+      <div class="vbtn">Call me</div>
+      <div class="vbtn">Later</div>
+    </div>
+    <div class="status"><i></i>LIVE<b>${squad}/2</b></div>`);
+}
+
+document.getElementById("left").innerHTML = party(1);
+document.getElementById("right").innerHTML = voice(2);
+document.getElementById("squad").dataset.ready = "1";
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "grok-a-dial-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}
